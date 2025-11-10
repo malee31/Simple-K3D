@@ -1,0 +1,35 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+
+# Basic cluster config
+metadata:
+  name: main-k3d
+image: docker.io/rancher/k3s:v1.33.5-k3s1
+servers: 1
+agents: 2
+
+volumes:
+  - volume: /tmp/volumes/nodes:/data
+    nodeFilters:
+      - server:0
+      - agent:*
+
+ports:
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+
+# Adds a local proxy to DockerHub
+registries:
+  create:
+    name: dockerhub
+    proxy:
+      remoteURL: https://registry-1.docker.io
+    volumes:
+      # Persists data locally
+      - /tmp/volumes/registry:/var/lib/registry
+  config: |
+    mirrors:
+      "docker.io":
+        endpoint:
+          - http://docker-io:5000
